@@ -5207,7 +5207,7 @@
     const MAP_W = 680, MAP_H = 560, MAP_K = 60, MAP_PAD = 16;
     // encuadre ajustado al contenido: península + Baleares + recuadro canario
     const MAP_VIEW = '22 27 642 527';
-    /* Coropleta por cuantiles: sextiles, seis clases con el mismo número de
+    /* Coropleta por cuantiles: nueve clases con el mismo número de
        provincias cada una. La luminosidad baja sin descanso de L*≈95 a L*≈12
        —eso es lo que hace legible el mapa—, pero el matiz gira en dos tramos
        en vez de quedarse en un solo azul: claro y medio siguen en el azul del
@@ -5217,13 +5217,13 @@
        usuarios. El rojo sigue reservado para acentos. Las provincias sin
        ningún usuario van en gris y quedan fuera del cálculo de los cortes.
 
-       Seis y no diez: el ojo no distingue diez tonos contiguos, y con seis
-       cada paso son 12-17 puntos de L*, así que todas las clases se separan a
-       simple vista incluso en las provincias más pobladas. Se pierde algo de
-       resolución en la cola y se gana la lectura, que es lo que se le pide a
+       Nueve y no más: con nueve clases cada paso son 8-11 puntos de L*, que es
+       el límite por debajo del cual dos tonos contiguos dejan de separarse a
+       simple vista. Afina la cola —donde se concentran casi todas las
+       provincias— sin perder la lectura rápida, que es lo que se le pide a
        un mapa. */
-    const MAP_RAMP = ['#EDF2FA', '#C0D0E8', '#8AA1D0', '#656FAD', '#4F3D86', '#2A1650'];
-    const MAP_DARK_FROM = 3;   // desde esta clase el relleno pide tinta blanca
+    const MAP_RAMP = ['#EDF2FA', '#D2DFF0', '#B2C6E6', '#8FA9D6', '#6B7DBD', '#5A5CA2', '#513F87', '#3B2567', '#23104A'];
+    const MAP_DARK_FROM = 4;   // desde esta clase el relleno pide tinta blanca
     const MAP_NODATA = 'url(#sinDatos)';
     /* Trama para las provincias sin ningún usuario. Va como patrón y no como
        gris plano porque el primer decil de la rampa es casi igual de claro. */
@@ -5352,7 +5352,7 @@
     }
     const classOf = (v, br) => { let i = 0; while (i < br.length && v > br[i]) i++; return i; };
 
-    /* Leyenda. Los seis colores van con el mismo ancho —así se ven todas las
+    /* Leyenda. Los nueve colores van con el mismo ancho —así se ven todas las
        clases, que en un eje lineal de usuarios quedaban aplastadas contra la
        izquierda— y cada uno lleva debajo su tramo de usuarios: sin eso el
        lector ve un azul medio en el mapa y no sabe qué significa, que era el
@@ -5362,7 +5362,7 @@
 
        Encima, la provincia con menos usuarios y la que tiene más, con nombre.
        Debajo, una tira con un punto por provincia: el eje es el de la barra,
-       es decir por sextiles, así que cada tramo recoge el mismo número de
+       es decir por novenos, así que cada tramo recoge el mismo número de
        puntos y dentro del tramo el punto se coloca según su valor. Al pie, la
        clave de la trama de «sin usuarios» y del límite autonómico.
 
@@ -5593,8 +5593,9 @@
     };
     // `w`: ancho de la celda de lado a lado, en metros.
     const SOP_CELLS = [{ l: '500 m', w: 500 }, { l: '1 km', w: 1000 }, { l: '2 km', w: 2000 }];
-    // La clase más clara de la rampa se pierde contra el gris del mapa base.
-    const SOP_RAMP = MAP_RAMP.slice(1);
+    // Rampa propia de cinco clases: la coropleta provincial usa nueve, pero
+    // sobre las columnas 3D del mapa de soportes esos nueve tonos se confunden.
+    const SOP_RAMP = ['#C0D0E8', '#8AA1D0', '#656FAD', '#4F3D86', '#2A1650'];
     const SOP_EXCLUDE = /^(no usar|prueba)\b/i;
     /* Altura de la celda con más participaciones, como fracción de la
        diagonal que ocupan los soportes de la ciudad. Fija en metros, Madrid
