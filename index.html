@@ -2647,6 +2647,7 @@
             sub: 'El área de cada bloque es proporcional al porcentaje',
             strip: /^s[íi],?\s*tengo\s+/i, span: 3,
             grey: /^no tienen|^no,? no tengo/i,   // el «ninguno» de esta pregunta
+            pinLast: /^no tienen/i,               // «No tienen mascotas» va a la derecha
             edit: [
               [/^no,? no tengo mascotas$/i, 'No tienen mascotas'],
               [/\/a\b/g, ''],                  // «Un perro/a» -> «Un perro»
@@ -3701,7 +3702,8 @@
         const nb = (ages[i - 1][1] + ages[i + 1][1]) / 2;
         if (nb > 0 && ages[i][1] / nb > 1.4) spikes.push({ age: ages[i][0], v: ages[i][1], nb, x: ages[i][1] / nb });
       }
-      return { ages, total, mean, median, bands, spikes, min: ages[0][0], max: ages[ages.length - 1][0] };
+      const mode = ages.reduce((m, x) => (x[1] > m[1] ? x : m), ages[0])[0];
+      return { ages, total, mean, median, mode, bands, spikes, min: ages[0][0], max: ages[ages.length - 1][0] };
     }
 
     // Tamaño de la comunidad, para calcular penetración en preguntas multirespuesta
@@ -4593,12 +4595,20 @@
     function renderTreemap(id, st, bl, extra) {
       const host = document.getElementById(id + '_host');
       if (!host) return;
-      const rows = (st.rest
+      let rows = (st.rest
         ? st.rows.concat([{ label: `Resto (${st.rest.n} categorías)`, value: st.rest.value }])
         : st.rows.slice())
         .filter(r => r.value > 0)
         .sort((a, b) => b.value - a.value);
       if (!rows.length) return failBlock(id, 'Ninguna categoría con valor.');
+      /* `pinLast`: empuja al final del orden las categorías que casan, de modo
+         que el squarify —que llena de izquierda a derecha por ser el lienzo más
+         ancho que alto— las deje a la derecha del treemap (p. ej. «No tienen
+         mascotas», que no es una categoría más y cierra la lectura). */
+      if (bl && bl.pinLast) {
+        const tail = rows.filter(r => bl.pinLast.test(r.label));
+        if (tail.length) rows = rows.filter(r => !bl.pinLast.test(r.label)).concat(tail);
+      }
 
       const tiles = squarify(rows.map((r, i) => ({ ...r, i })), 0, 0, TM_W, TM_H);
 
@@ -6100,6 +6110,7 @@
       const items = [];
       if (g) items.push({ target: g.total, kind: 'n', u: '', l: 'Usuarios registrados en la comunidad' });
       if (a) items.push({ target: a.mean, kind: 'd1', u: ' años', l: 'Edad media' });
+      if (a) items.push({ target: a.mode, kind: 'd0', u: ' años', l: 'Edad más frecuente (moda)' });
       if (g && g.declared) {
         // misma base que el donut de «Sexo y nacionalidad» (Mujeres+Hombres+No
         // binario, es decir toda la base declarada), para que este KPI y esa
@@ -6118,7 +6129,7 @@
         const sum = si.reduce((a, r) => a + r.value, 0);
         items.push({
           target: pct(sum, cv.base), kind: 'd0', u: '%',
-          l: 'Han comprado tras probar'
+          l: 'Han comprado tras probar en Samplia'
         });
       }
       document.getElementById('kpis').innerHTML = items.length
